@@ -103,9 +103,9 @@ nav button.unread i::after{content:"";position:absolute;top:0;right:0;width:3.5c
 #screen{width:min(100vw,640px);height:100dvh;aspect-ratio:auto;overflow-y:auto;background:#DCE9FF;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;padding:16px 16px 180px}
 #screen>img,#sv>img,#ex>img,#dt>img,#pig,#screen>div:not([id]){display:none!important}
 #screen>button:not(#pig),#balance{position:static!important;width:auto!important;height:auto!important;background:#fff;color:#06297A!important;border-radius:20px;padding:18px!important;font-size:30px!important;box-shadow:0 4px 14px #5b93ff55}
-#total,#growth,#hello{grid-column:1/-1}
-#hello{position:static!important;width:auto!important;background:#06297A;border-radius:20px;padding:20px!important;font-size:28px!important}
-#hello[hidden]{display:none}
+#total,#growth,#hello,#pTitle{grid-column:1/-1}
+#hello,#pTitle{position:static!important;width:auto!important;background:#06297A;border-radius:20px;padding:20px!important;font-size:28px!important}
+#hello[hidden],#pTitle[hidden]{display:none}
 #screen>button::before,#balance::before,#svTotal::before,#weekly::before{display:block;font-size:16px;font-weight:700}
 #total::before{content:"Total Savings"}#growth::before{content:"Growth"}#monthly::before{content:"Monthly Savings"}#expense::before{content:"Weekly Expense"}#salary::before{content:"Weekly Budget"}#balance::before{content:"Weekly Available Balance"}#svTotal::before{content:"Total Savings"}#weekly::before{content:"Weekly Savings"}
 #screen:has(#panel:not([hidden]))>:is(button:not(#pig),#balance){display:none}
@@ -175,7 +175,8 @@ nav [aria-current]{color:#0B57E3}
 <div style="left:21.23%;top:56.87%;width:26.26%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Budget</div>
 <div style="left:67.47%;top:55.77%;width:27.40%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Available<br>Balance</div>
 <div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis;text-align:left"></div>
-<section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><h2>Profile</h2><p><b id="who" class="notranslate"></b><br><span id="mail" class="notranslate"></span></p>
+<div id="pTitle" hidden style="left:29%;top:5.6%;color:#fff;font-size:8cqw;font-weight:800">Profile</div>
+<section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><p style="text-align:left"><b id="who" class="notranslate"></b><br><span id="mail" class="notranslate"></span></p>
 <button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button id="logout">Log out</button></section>
 <div id="sv" hidden>
 <img src="savings-v2.png" alt="Savings">
@@ -389,6 +390,7 @@ function show(tab) {
   $('screen').scrollTop = 0;
   $('panel').hidden = tab !== 'Profile';
   $('hello').hidden = tab === 'Profile';
+  $('pTitle').hidden = tab !== 'Profile';
   $('ex').hidden = tab !== 'Expenses';
   $('sv').hidden = tab !== 'Savings';
   $('dt').hidden = tab !== 'Debts';
