@@ -185,7 +185,7 @@ nav [aria-current]{color:#0B57E3}
 <div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis;text-align:left"></div>
 <div id="pTitle" hidden style="left:29%;top:5.6%;color:#fff;font-size:8cqw;font-weight:800">Profile</div>
 <section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><p id="me"><b id="who" class="notranslate"></b><span id="mail" class="notranslate"></span></p>
-<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button id="logout">Log out</button></section>
+<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button class="main" id="delUser" style="background:#E8333B" hidden>Delete a user (owner)</button><button id="logout">Log out</button></section>
 <div id="sv" hidden>
 <img src="savings-v2.png" alt="Savings">
 <button id="back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
@@ -304,6 +304,9 @@ const peso = n => new Intl.NumberFormat(undefined, {style: 'currency', currency:
 const key = () => user.id ? 'data:' + user.id : 'data';
 
 // Net savings from Sunday 12:00 AM up to the end of Saturday.
+// History lists show the last 60 days only; older records stay saved.
+const recent = x => new Date(x.t) >= Date.now() - 60 * 864e5;
+
 function weekTotal(history, now) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
@@ -357,7 +360,7 @@ function render() {
     return row;
   }));
   if (!data.banks.length) $('banks').innerHTML = '<p class="empty">No banks yet. Tap “Add savings” to start.</p>';
-  $('hist').replaceChildren(...data.history.map(({a, t, b}) => {
+  $('hist').replaceChildren(...data.history.filter(recent).map(({a, t, b}) => {
     const row = document.createElement('div');
     row.className = a < 0 ? 'row out' : 'row';
     const when = new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
@@ -370,7 +373,7 @@ function render() {
   $('exSpent').querySelector('b').textContent = peso(data.expense);
   $('exLeft').querySelector('b').textContent = peso((Math.round(data.salary * 100) - Math.round(data.expense * 100)) / 100);
   renderDebts();
-  $('exList').replaceChildren(...data.spent.map((x, i) => {
+  $('exList').replaceChildren(...data.spent.filter(recent).map(x => {
     const row = document.createElement('div');
     row.className = 'row out';
     row.innerHTML = `<i>−</i><span><u></u><small></small></span><em>- ${peso(x.a)}</em><button aria-label="Delete expense">✕</button>`;
@@ -382,12 +385,13 @@ function render() {
       // Deleting a debt payment puts the amount back on that debt.
       const d = data.debts.find(d => d.id === x.debt);
       if (d) d.left = Math.round((d.left + x.a) * 100) / 100;
-      data.spent.splice(i, 1);
+      data.spent.splice(data.spent.indexOf(x), 1);
       saveData();
     };
     return row;
   }));
-  if (!data.spent.length) $('exList').innerHTML = '<p class="empty">No expenses yet. Tap “+ Add expense” to start.</p>';
+  if (!data.spent.some(recent)) $('exList').innerHTML = '<p class="empty">No expenses in the last 60 days. Tap “+ Add expense” to start.</p>';
+  if (!data.history.some(recent)) $('hist').innerHTML = '<p class="empty">No savings history in the last 60 days.</p>';
   if (ready && !data.currency) setTimeout(pickCurrency);
   $('who').textContent = user.name;
   $('mail').textContent = user.email;
@@ -399,6 +403,7 @@ function show(tab) {
   $('panel').hidden = tab !== 'Profile';
   $('hello').hidden = tab === 'Profile';
   $('pTitle').hidden = tab !== 'Profile';
+  $('delUser').hidden = !(user && user.token && isOwner());
   $('ex').hidden = tab !== 'Expenses';
   $('sv').hidden = tab !== 'Savings';
   $('dt').hidden = tab !== 'Debts';
@@ -667,6 +672,17 @@ $('curForm').onsubmit = e => {
   saveData();
 };
 $('curChange').onclick = pickCurrency;
+// Owner only. The database checks this too (see delete_user.sql).
+$('delUser').onclick = async () => {
+  $('popIn').type = 'email';
+  const email = ((await popup('Email of the account to delete', {value: ''})) || '').trim().toLowerCase();
+  $('popIn').type = 'text';
+  if (!email || !await popup('Permanently delete ' + email + ' and their support chats? This cannot be undone.', {cancel: true})) return;
+  try {
+    await db('rpc/delete_user', {target_email: email});
+    await popup('Deleted ' + email + '.');
+  } catch (e) { await popup(e.message); }
+};
 $('logout').onclick = () => { localStorage.removeItem('user'); user = null; render(); };
 setMode();
 
@@ -702,7 +718,7 @@ function renderDebts() {
     return row;
   }));
   if (!data.debts.length) $('dtList').innerHTML = '<p class="empty">No debts yet. Tap “+ Add debt” to start.</p>';
-  const paid = data.spent.filter(x => x.debt);
+  const paid = data.spent.filter(x => x.debt && recent(x));
   $('dtPaid').replaceChildren(...paid.map(x => {
     const row = document.createElement('div');
     row.className = 'row';
@@ -712,7 +728,7 @@ function renderDebts() {
     row.querySelector('em').textContent = peso(x.a);
     return row;
   }));
-  if (!paid.length) $('dtPaid').innerHTML = '<p class="empty">No debt payments yet.</p>';
+  if (!paid.length) $('dtPaid').innerHTML = '<p class="empty">No debt payments in the last 60 days.</p>';
 }
 $('addDebt').onclick = () => { $('debtForm').reset(); $('debtErr').textContent = ''; $('debtBox').showModal(); };
 $('debtCancel').onclick = () => $('debtBox').close();
