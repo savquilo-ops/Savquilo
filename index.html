@@ -90,7 +90,7 @@ dialog::backdrop{background:#06297a99}
 .msg-b.mine{align-self:flex-end;background:#0B57E3;color:#fff}
 #chatForm{display:flex;gap:8px;padding:10px;background:#fff}#chatForm .main{width:auto}
 #chat header span{flex:1}#endChat{border:1px solid #fff;border-radius:10px;padding:6px 10px}
-#concern{padding:16px;overflow-y:auto}textarea{width:100%;padding:15px;border:1px solid #9bb8ee;border-radius:14px;font:inherit}
+#note{white-space:pre-line}#concern{padding:16px;overflow-y:auto}textarea{width:100%;padding:15px;border:1px solid #9bb8ee;border-radius:14px;font:inherit}
 #concern[hidden],#msgs[hidden],#endChat[hidden],#note[hidden]{display:none}
 .msgs-h{margin-top:8px;text-align:left}
 nav button.unread i::after{content:"";position:absolute;top:0;right:0;width:3.5cqw;height:3.5cqw;border-radius:50%;background:#E8333B}
@@ -124,6 +124,18 @@ nav button.unread i::after{content:"";position:absolute;top:0;right:0;width:3.5c
 #ex .card,#dt .card{padding:16px}
 nav{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:min(100vw,640px);bottom:0;padding:8px;background:#DCE9FF}
 }
+/* Text size */
+html[data-size=small]{--z:.88}html[data-size=large]{--z:1.15}
+:is(#screen b,.row,.bank,.card header,#panel,dialog,#chat,.gate,#screen>div:not([id])){zoom:var(--z,1)}
+nav span{zoom:var(--z,1)}
+#panel{overflow-y:auto;justify-content:safe center!important;gap:10px!important}
+/* One bottom bar for every page */
+nav{background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -3px 14px #06297a33;padding:8px 4px;align-items:center}
+nav i,nav [aria-current] i{width:12cqw;height:12cqw;max-width:60px;max-height:60px;border:0;box-shadow:none}
+nav [aria-current] i::before{display:none}
+nav [aria-current]{color:#0B57E3}
+@media (max-width:599px){nav{left:0;right:0;bottom:0}}
+.skiptranslate iframe{display:none!important}body{top:0!important}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -164,8 +176,8 @@ nav{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:min(100v
 <div style="left:21.23%;top:56.87%;width:26.26%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Budget</div>
 <div style="left:67.47%;top:55.77%;width:27.40%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Available<br>Balance</div>
 <div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis"></div>
-<section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><h2>Profile</h2><p><b id="who"></b><br><span id="mail"></span></p>
-<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><button id="logout">Log out</button></section>
+<section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><h2>Profile</h2><p><b id="who" class="notranslate"></b><br><span id="mail" class="notranslate"></span></p>
+<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Language and text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button id="logout">Log out</button></section>
 <div id="sv" hidden>
 <img src="savings-v2.png" alt="Savings">
 <button id="back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
@@ -200,11 +212,11 @@ nav{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:min(100v
 <div id="dtPaid"></div></section>
 </div>
 <nav>
-<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg></i><span>Home</span></button>
-<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 6 0 0 1 12-5l4-2v4l2 2v4l-3 1-2 4h-3v-2H9v2H6l-1-4-3-2v-3z"/><circle cx="11" cy="4" r="2.5"/></svg></i><span>Savings</span></button>
-<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM8 7v2h8V7zm0 5v2h8v-2z"/></svg></i><span>Expenses</span></button>
-<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 5h20v14H2zM4 9v2h16V9zm1 5v2h6v-2z"/></svg></i><span>Debts</span></button>
-<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-12 18-12 18 0z"/></svg></i><span>Profile</span></button>
+<button data-tab="Home"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg></i><span>Home</span></button>
+<button data-tab="Savings"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 6 0 0 1 12-5l4-2v4l2 2v4l-3 1-2 4h-3v-2H9v2H6l-1-4-3-2v-3z"/><circle cx="11" cy="4" r="2.5"/></svg></i><span>Savings</span></button>
+<button data-tab="Expenses"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM8 7v2h8V7zm0 5v2h8v-2z"/></svg></i><span>Expenses</span></button>
+<button data-tab="Debts"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 5h20v14H2zM4 9v2h16V9zm1 5v2h6v-2z"/></svg></i><span>Debts</span></button>
+<button data-tab="Profile"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-12 18-12 18 0z"/></svg></i><span>Profile</span></button>
 </nav></div></div>
 
 <dialog id="box"><form id="money">
@@ -227,8 +239,14 @@ nav{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:min(100v
 <p id="note"></p>
 <form id="concern" class="stack"><label>Topic<select id="topic"></select></label><label>Concern<select id="issue"></select></label>
 <label>More details<textarea id="details" maxlength="1000" rows="5"></textarea></label><button class="main">Submit concern</button></form>
-<div id="msgs"></div>
+<div id="msgs" class="notranslate"></div>
 <form id="chatForm"><input id="chatText" maxlength="1000" placeholder="Type your message" autocomplete="off"><button class="main">Send</button></form></div>
+<dialog id="prefBox"><div class="stack"><b>Language and text size</b>
+<label>Language<select id="lang" class="notranslate"></select></label>
+<label>Text size<select id="size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+<p style="font-size:12px">Translation is done by Google, which receives the text on the page. Some words inside pictures stay in English.</p>
+<button class="main" id="prefOk">Done</button></div></dialog>
+<div id="gt" hidden></div>
 <dialog id="expBox"><form id="expForm" class="stack">
 <h3>Add expense</h3>
 <label>What was it for?<input id="expName" maxlength="30" autocomplete="off" required></label>
@@ -378,7 +396,7 @@ function show(tab) {
   $('ex').hidden = tab !== 'Expenses';
   $('sv').hidden = tab !== 'Savings';
   $('dt').hidden = tab !== 'Debts';
-  document.querySelectorAll('nav button').forEach(b => b.textContent === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 
 async function api(path, body, token, method = 'POST') {
@@ -466,8 +484,8 @@ $('rename').onclick = async () => {
 };
 // Support chat. Supabase rules decide who can see and change each chat.
 const isOwner = () => user.email === OWNER_EMAIL;
-const topics = {Account: ['Cannot log in', 'Verification code', 'Change my details'], Savings: ['Wrong balance', 'Add or withdraw', 'Missing record'],
-  'Expenses and debts': ['Wrong amount', 'Debt payment', 'Weekly budget'], Other: ['App problem', 'Suggestion', 'Something else']};
+const topics = {Account: ['Cannot log in', 'Verification code', 'Change my details', 'Delete my account', 'Others'], Savings: ['Wrong balance', 'Add or withdraw', 'Missing record', 'Others'],
+  'Expenses and debts': ['Wrong amount', 'Debt payment', 'Weekly budget', 'Others'], Others: ['App problem', 'Suggestion', 'Others']};
 let current = null, fresh = false, timer, shown = '', inboxTab = 0;
 async function db(path, body) {
   const send = () => fetch(SUPABASE_URL + '/rest/v1/' + path, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
@@ -500,7 +518,7 @@ async function loadChat() {
   if (!user || !user.token || $('chat').hidden) return;
   try {
     const all = await getTickets(), queue = all.filter(needsReply);
-    if (!isOwner()) current = fresh ? null : all.filter(t => t.status === 'open')[0] || all.sort((a, b) => b.id - a.id)[0] || null;
+    if (!isOwner()) current = all.find(t => t.status === 'open') || null;
     else if (current) current = all.find(t => t.id === current.id) || null;
     const list = isOwner() && !current, form = !isOwner() && !current, open = !!current && current.status === 'open';
     const place = current ? queue.findIndex(t => t.id === current.id) : -1;
@@ -509,7 +527,7 @@ async function loadChat() {
     $('endChat').hidden = !open; $('endChat').textContent = isOwner() ? 'Mark solved' : 'End chat';
     $('chatForm').style.display = open && !(isOwner() && place > 0) ? '' : 'none';
     $('note').hidden = list;
-    $('note').textContent = form ? 'Tell us your concern. Expect a reply within the day.'
+    $('note').textContent = form ? 'How to contact us:\n1. Choose a topic.\n2. Choose your concern, or Others.\n3. Describe it and tap Submit concern.\nExpect a reply within the day.'
       : isOwner() && place > 0 ? 'First in, first out: reply to #1 in the queue first.' : current ? statusOf(current) + (open && !isOwner() ? '. Expect a reply within the day.' : '') : '';
     const rows = list || form ? [] : await db('messages?select=*&order=created_at.asc&ticket_id=eq.' + current.id);
     const stamp = JSON.stringify(list ? all : [current && current.id, current && current.status, rows.length]);
@@ -555,7 +573,7 @@ async function loadChat() {
 // Red dot and notification for new support replies, while the app is running.
 const told = new Set();
 async function checkReplies() {
-  const dot = [...document.querySelectorAll('nav button')].find(b => b.textContent === 'Profile');
+  const dot = [...document.querySelectorAll('nav button')].find(b => b.dataset.tab === 'Profile');
   if (!user || !user.token || isOwner()) return dot.classList.remove('unread');
   try {
     const unread = (await getTickets()).filter(t => t.unread);
@@ -573,9 +591,13 @@ async function checkReplies() {
 if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
 setInterval(checkReplies, 20000);
 setTimeout(checkReplies, 3000);
-const fillIssues = () => $('issue').replaceChildren(...topics[$('topic').value].map(x => new Option(x)));
-$('topic').replaceChildren(...Object.keys(topics).map(x => new Option(x)));
-$('topic').onchange = fillIssues; fillIssues();
+const blank = text => { const o = new Option(text, ''); o.disabled = true; o.selected = true; return o; };
+const fillIssues = () => $('issue').replaceChildren(blank('Choose your concern'), ...(topics[$('topic').value] || []).map(x => new Option(x, x)));
+const resetConcern = () => {
+  $('topic').replaceChildren(blank('Choose a topic'), ...Object.keys(topics).map(x => new Option(x, x)));
+  fillIssues(); $('details').value = '';
+};
+$('topic').onchange = fillIssues; resetConcern();
 async function act(button, work) {
   if (button.disabled) return;
   button.disabled = true;
@@ -585,11 +607,12 @@ async function act(button, work) {
 $('concern').onsubmit = e => {
   e.preventDefault();
   const details = $('details').value.trim();
+  if (!$('topic').value || !$('issue').value) return popup('Please choose a topic and your concern.');
   if (!details) return popup('Please add details about your concern.');
   if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
   act(e.target.querySelector('button'), async () => {
     await db('rpc/new_ticket', {category: $('topic').value + ': ' + $('issue').value, details});
-    $('details').value = ''; fresh = false; shown = '';
+    resetConcern(); fresh = false; shown = '';
     popup('Your concern is submitted. Expect a reply within the day.');
   });
 };
@@ -607,13 +630,13 @@ $('endChat').onclick = async () => {
 $('contact').onclick = () => $('contactBox').showModal();
 $('contactNo').onclick = () => $('contactBox').close();
 $('byEmail').onclick = () => { $('contactBox').close(); location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name); };
-$('byChat').onclick = () => { $('contactBox').close(); current = null; fresh = false; shown = ''; $('chat').hidden = false; loadChat(); };
+$('byChat').onclick = () => { $('contactBox').close(); resetConcern(); current = null; fresh = false; shown = ''; $('chat').hidden = false; loadChat(); };
 $('chatBack').onclick = () => {
   if (isOwner() && current) { current = null; shown = ''; return loadChat(); }
   $('chat').hidden = true; clearTimeout(timer); checkReplies();
 };
 $('wipe').onclick = async () => {
-  if (!await popup('Delete all savings, budget and expense records on this device? Your account stays.', {cancel: true})) return;
+  if (!await popup('Delete all savings, budget and expense records on this device? Your account stays. To delete your account, please contact the owner at savquilo@gmail.com.', {cancel: true})) return;
   const currency = data.currency;
   localStorage.removeItem(key());
   if (currency) localStorage.setItem(key(), JSON.stringify({currency}));
@@ -793,9 +816,33 @@ async function removeBank(i) {
 $('back').onclick = () => show('Home');
 $('monthly').onclick = $('growth').onclick = $('pig').onclick = $('total').onclick = () => show('Savings');
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.textContent));
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 show('Home'); render();
 setTimeout(() => { ready = true; render(); }, 2500);
+
+// Language and text size, remembered on this device.
+const langs = {en: 'English', fil: 'Filipino', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português', it: 'Italiano', ar: 'العربية', hi: 'हिन्दी', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', th: 'ไทย', vi: 'Tiếng Việt', ja: '日本語', ko: '한국어', 'zh-CN': '中文 (简体)', 'zh-TW': '中文 (繁體)', ru: 'Русский', tr: 'Türkçe'};
+const lang = localStorage.getItem('lang') || 'en';
+const setSize = v => { document.documentElement.dataset.size = v; localStorage.setItem('size', v); };
+setSize(localStorage.getItem('size') || 'medium');
+$('size').value = document.documentElement.dataset.size;
+$('size').onchange = () => setSize($('size').value);
+$('lang').replaceChildren(...Object.entries(langs).map(([code, name]) => new Option(name, code)));
+$('lang').value = lang;
+$('lang').onchange = () => {
+  const v = $('lang').value, end = v === 'en' ? ';expires=Thu, 01 Jan 1970 00:00:00 GMT' : '';
+  localStorage.setItem('lang', v);
+  for (const domain of ['', ';domain=' + location.hostname, ';domain=.' + location.hostname])
+    document.cookie = 'googtrans=/en/' + v + ';path=/' + domain + end;
+  location.reload();
+};
+$('prefs').onclick = () => $('prefBox').showModal();
+$('prefOk').onclick = () => $('prefBox').close();
+if (lang !== 'en') {
+  document.cookie = 'googtrans=/en/' + lang + ';path=/';
+  window.startTranslate = () => new google.translate.TranslateElement({pageLanguage: 'en', autoDisplay: false}, 'gt');
+  document.head.append(Object.assign(document.createElement('script'), {src: 'https://translate.google.com/translate_a/element.js?cb=startTranslate'}));
+}
 </script></body></html>
