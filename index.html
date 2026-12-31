@@ -287,7 +287,7 @@ async function api(path, body, token, method = 'POST') {
   if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(SUPABASE_URL + '/auth/v1/' + path, {method, headers, body: JSON.stringify(body)});
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(out.msg || out.error_description || 'Something went wrong.'), {code: out.error_code, status: res.status});
+    if (!res.ok) throw Object.assign(new Error(out.msg || out.message || out.error_description || 'Something went wrong.'), {code: out.error_code, status: res.status});
   return out;
 }
 let creating = !localStorage.getItem('hasAccount');
