@@ -89,6 +89,11 @@ dialog::backdrop{background:#06297a99}
 .msg-b small{display:block;font-size:11px;opacity:.7}
 .msg-b.mine{align-self:flex-end;background:#0B57E3;color:#fff}
 #chatForm{display:flex;gap:8px;padding:10px;background:#fff}#chatForm .main{width:auto}
+#chat header span{flex:1}#endChat{border:1px solid #fff;border-radius:10px;padding:6px 10px}
+#concern{padding:16px;overflow-y:auto}textarea{width:100%;padding:15px;border:1px solid #9bb8ee;border-radius:14px;font:inherit}
+#concern[hidden],#msgs[hidden],#endChat[hidden],#note[hidden]{display:none}
+.msgs-h{margin-top:8px;text-align:left}
+nav button.unread i::after{content:"";position:absolute;top:0;right:0;width:3.5cqw;height:3.5cqw;border-radius:50%;background:#E8333B}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -188,8 +193,11 @@ dialog::backdrop{background:#06297a99}
 <p id="debtErr"></p><button class="main">Save</button><button type="button" id="debtCancel">Cancel</button></form></dialog>
 <dialog id="contactBox"><div class="stack"><b>Contact us</b>
 <button class="main" id="byEmail">Email savquilo@gmail.com</button><button class="main" id="byChat">Chat with us</button><button id="contactNo">Cancel</button></div></dialog>
-<div id="chat" hidden><header><button id="chatBack" aria-label="Back">←</button><span id="chatTitle"></span></header>
-<p id="note">Our support team will reply within a day.</p><div id="msgs"></div>
+<div id="chat" hidden><header><button id="chatBack" aria-label="Back">←</button><span id="chatTitle"></span><button id="endChat"></button></header>
+<p id="note"></p>
+<form id="concern" class="stack"><label>Topic<select id="topic"></select></label><label>Concern<select id="issue"></select></label>
+<label>More details<textarea id="details" maxlength="1000" rows="5"></textarea></label><button class="main">Submit concern</button></form>
+<div id="msgs"></div>
 <form id="chatForm"><input id="chatText" maxlength="1000" placeholder="Type your message" autocomplete="off"><button class="main">Send</button></form></div>
 <dialog id="expBox"><form id="expForm" class="stack">
 <h3>Add expense</h3>
@@ -231,7 +239,7 @@ function popup(message, {value, cancel} = {}) {
 }
 // ===== FILL THESE IN =====
 const SUPABASE_URL = 'https://cihcrubzuvbjbpbyelai.supabase.co';  // e.g. https://abcd.supabase.co
-const SUPABASE_KEY = 'sb_publishable_uzXAh9xAhAiZIOZ2qsRdNg_kGrxtOBX';  // the publishable (anon) key, never the secret key
+const SUPABASE_KEY = '';  // the publishable (anon) key, never the secret key
 const OWNER_EMAIL = 'savquilo@gmail.com';   // where "Contact us" messages go
 // =========================
 const $ = id => document.getElementById(id);
@@ -425,11 +433,13 @@ $('rename').onclick = async () => {
     render();
   } catch (e) { popup('Could not save the username. Log out, log in again and retry.'); }
 };
-// Support chat. The Supabase table rules decide who can read each message.
+// Support chat. Supabase rules decide who can see and change each chat.
 const isOwner = () => user.email === OWNER_EMAIL;
-let thread = null, timer, shown = '';
-async function db(query, body) {
-  const send = () => fetch(SUPABASE_URL + '/rest/v1/messages' + query, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+const topics = {Account: ['Cannot log in', 'Verification code', 'Change my details'], Savings: ['Wrong balance', 'Add or withdraw', 'Missing record'],
+  'Expenses and debts': ['Wrong amount', 'Debt payment', 'Weekly budget'], Other: ['App problem', 'Suggestion', 'Something else']};
+let current = null, fresh = false, timer, shown = '';
+async function db(path, body) {
+  const send = () => fetch(SUPABASE_URL + '/rest/v1/' + path, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
     headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json'}});
   let res = await send();
   if (res.status === 401) {
@@ -438,60 +448,131 @@ async function db(query, body) {
     localStorage.setItem('user', JSON.stringify(user));
     res = await send();
   }
-  if (!res.ok) throw new Error('Chat is not available right now.');
-  return body ? null : res.json();
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Chat is not available.');
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+const needsReply = t => t.status === 'open' && !t.from_support;
+const statusOf = t => t.status === 'solved' ? 'Solved' : t.status === 'closed' ? 'Closed' : t.from_support ? (isOwner() ? 'Waiting for user' : 'Support replied') : (isOwner() ? (t.has_reply ? 'User replied' : 'New, needs your reply') : 'Waiting for support');
+const getTickets = async () => {
+  await db('rpc/close_stale', {});
+  return db('tickets?select=*&order=waiting_since.asc&limit=500' + (isOwner() ? '' : '&user_id=eq.' + user.id));
+};
+function bubble(tag, top, text, extra) {
+  const el = document.createElement(tag), info = document.createElement('small');
+  el.className = 'msg-b' + (extra || '');
+  el.textContent = text; info.textContent = top; el.prepend(info);
+  return el;
 }
 async function loadChat() {
   clearTimeout(timer);
-  if ($('chat').hidden) return;
-  const list = isOwner() && !thread;
-  $('chatTitle').textContent = list ? 'Support inbox' : thread ? thread.email : 'Chat with us';
-  $('note').hidden = isOwner();
-  $('chatForm').style.display = list ? 'none' : '';
+  if (!user || !user.token || $('chat').hidden) return;
   try {
-    const filter = isOwner() ? (thread ? '&user_id=eq.' + thread.id : '') : '&user_id=eq.' + user.id;
-    const rows = await db('?select=*&order=created_at.desc&limit=500' + filter);
-    const stamp = (thread ? thread.id : '') + ':' + rows.length + ':' + (rows[0] && rows[0].id);
+    const all = await getTickets(), queue = all.filter(needsReply);
+    if (!isOwner()) current = fresh ? null : all.filter(t => t.status === 'open')[0] || all.sort((a, b) => b.id - a.id)[0] || null;
+    else if (current) current = all.find(t => t.id === current.id) || null;
+    const list = isOwner() && !current, form = !isOwner() && !current, open = !!current && current.status === 'open';
+    const place = current ? queue.findIndex(t => t.id === current.id) : -1;
+    $('chatTitle').textContent = list ? 'Support inbox' : form ? 'Chat with us' : (isOwner() ? current.email : current.category);
+    $('concern').hidden = !form; $('msgs').hidden = form;
+    $('endChat').hidden = !open; $('endChat').textContent = isOwner() ? 'Mark solved' : 'End chat';
+    $('chatForm').style.display = open && !(isOwner() && place > 0) ? '' : 'none';
+    $('note').hidden = list;
+    $('note').textContent = form ? 'Tell us your concern. Expect a reply within the day.'
+      : isOwner() && place > 0 ? 'First in, first out: reply to #1 in the queue first.' : current ? statusOf(current) + (open && !isOwner() ? '. Expect a reply within the day.' : '') : '';
+    const rows = list || form ? [] : await db('messages?select=*&order=created_at.asc&ticket_id=eq.' + current.id);
+    const stamp = JSON.stringify(list ? all : [current && current.id, current && current.status, rows.length]);
     if (stamp !== shown) {
       shown = stamp;
-      const seen = new Set();
-      const items = list ? rows.filter(m => !seen.has(m.user_id) && seen.add(m.user_id)) : rows.reverse();
-      $('msgs').replaceChildren(...items.map(m => {
-        const el = document.createElement(list ? 'button' : 'div'), info = document.createElement('small');
-        el.className = 'msg-b' + (!list && m.from_support === isOwner() ? ' mine' : '');
-        el.textContent = m.body;
-        info.textContent = (list ? m.email + (m.from_support ? ' · replied' : ' · needs reply') + ' · ' : m.from_support ? 'Support · ' : '') + new Date(m.created_at).toLocaleString();
-        el.prepend(info);
-        if (list) el.onclick = () => { thread = {id: m.user_id, email: m.email}; loadChat(); };
-        return el;
-      }));
-      if (!items.length) $('msgs').textContent = 'No messages yet.';
+      const items = [];
+      if (list) {
+        const groups = [['Needs your reply (oldest first)', queue], ['Waiting for user', all.filter(t => t.status === 'open' && t.from_support)], ['Solved and closed', all.filter(t => t.status !== 'open').reverse()]];
+        for (const [name, group] of groups) {
+          const h = document.createElement('b'); h.className = 'msgs-h'; h.textContent = name + ' · ' + group.length; items.push(h);
+          group.forEach((t, i) => {
+            const el = bubble('button', (group === queue ? '#' + (i + 1) + ' · ' : '') + statusOf(t) + ' · ' + new Date(t.last_at).toLocaleString(), t.email + '\n' + t.category);
+            el.onclick = () => { current = t; shown = ''; loadChat(); };
+            items.push(el);
+          });
+        }
+      } else {
+        items.push(...rows.map(m => bubble('div', (m.from_support ? 'Support · ' : '') + new Date(m.created_at).toLocaleString(), m.body, m.from_support === isOwner() ? ' mine' : '')));
+        if (!isOwner() && current && !open) {
+          const again = document.createElement('button'); again.className = 'main'; again.textContent = 'Start a new concern';
+          again.onclick = () => { fresh = true; shown = ''; loadChat(); };
+          items.push(again);
+        }
+      }
+      $('msgs').replaceChildren(...items);
       $('msgs').scrollTop = list ? 0 : $('msgs').scrollHeight;
     }
-  } catch (e) { shown = ''; $('msgs').textContent = e.message === 'Failed to fetch' ? 'No internet connection.' : 'Chat is not available right now.'; }
+    if (!isOwner() && current && current.unread) await db('rpc/mark_read', {ticket: current.id});
+  } catch (e) {
+    shown = ''; $('concern').hidden = true; $('msgs').hidden = false; $('chatForm').style.display = 'none';
+    $('msgs').textContent = e.message === 'Failed to fetch' ? 'No internet connection.' : e.message;
+  }
   clearTimeout(timer);
   timer = setTimeout(loadChat, 10000);
 }
+// Red dot and notification for new support replies, while the app is running.
+const told = new Set();
+async function checkReplies() {
+  const dot = [...document.querySelectorAll('nav button')].find(b => b.textContent === 'Profile');
+  if (!user || !user.token || isOwner()) return dot.classList.remove('unread');
+  try {
+    const unread = (await getTickets()).filter(t => t.unread);
+    dot.classList.toggle('unread', !!unread.length);
+    for (const t of unread) {
+      const id = t.id + ':' + t.last_at;
+      if (told.has(id) || !$('chat').hidden) continue;
+      told.add(id);
+      const text = 'Support replied to your concern. Open Profile, Contact us, Chat with us.';
+      if (window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) (await navigator.serviceWorker.ready).showNotification('Savquilo', {body: text, icon: 'icon.png'});
+      popup(text);
+    }
+  } catch (e) {}
+}
+if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+setInterval(checkReplies, 20000);
+setTimeout(checkReplies, 3000);
+const fillIssues = () => $('issue').replaceChildren(...topics[$('topic').value].map(x => new Option(x)));
+$('topic').replaceChildren(...Object.keys(topics).map(x => new Option(x)));
+$('topic').onchange = fillIssues; fillIssues();
+async function act(button, work) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await work(); await loadChat(); } catch (e) { popup(e.message === 'Failed to fetch' ? 'No internet connection.' : e.message); }
+  button.disabled = false;
+}
+$('concern').onsubmit = e => {
+  e.preventDefault();
+  const details = $('details').value.trim();
+  if (!details) return popup('Please add details about your concern.');
+  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  act(e.target.querySelector('button'), async () => {
+    await db('rpc/new_ticket', {category: $('topic').value + ': ' + $('issue').value, details});
+    $('details').value = ''; fresh = false; shown = '';
+    popup('Your concern is submitted. Expect a reply within the day.');
+  });
+};
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  const body = $('chatText').value.trim();
+  if (body) act(e.target.querySelector('button'), async () => {
+    await db('messages', {body, ticket_id: current.id, user_id: current.user_id, email: current.email, from_support: isOwner()});
+    $('chatText').value = '';
+  });
+};
+$('endChat').onclick = async () => {
+  if (await popup(isOwner() ? 'Mark this chat as solved?' : 'End this chat?', {cancel: true})) act($('endChat'), () => db('rpc/end_chat', {ticket: current.id}));
+};
 $('contact').onclick = () => $('contactBox').showModal();
 $('contactNo').onclick = () => $('contactBox').close();
 $('byEmail').onclick = () => { $('contactBox').close(); location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name); };
-$('byChat').onclick = () => { $('contactBox').close(); thread = null; shown = ''; $('msgs').textContent = 'Loading…'; $('chat').hidden = false; loadChat(); };
+$('byChat').onclick = () => { $('contactBox').close(); current = null; fresh = false; shown = ''; $('chat').hidden = false; loadChat(); };
 $('chatBack').onclick = () => {
-  if (isOwner() && thread) { thread = null; shown = ''; return loadChat(); }
-  $('chat').hidden = true; clearTimeout(timer);
-};
-$('chatForm').onsubmit = async e => {
-  e.preventDefault();
-  const body = $('chatText').value.trim(), button = e.target.querySelector('button');
-  if (!body || button.disabled) return;
-  button.disabled = true;
-  try {
-    await db('', isOwner() ? {body, user_id: thread.id, email: thread.email, from_support: true} : {body});
-    $('chatText').value = '';
-    await loadChat();
-    if (!isOwner()) popup('Message sent. We will reply within a day.');
-  } catch (err) { popup('Message not sent. Check your connection and try again.'); }
-  button.disabled = false;
+  if (isOwner() && current) { current = null; shown = ''; return loadChat(); }
+  $('chat').hidden = true; clearTimeout(timer); checkReplies();
 };
 $('wipe').onclick = async () => {
   if (!await popup('Delete all savings, budget and expense records on this device? Your account stays.', {cancel: true})) return;
