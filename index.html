@@ -68,6 +68,11 @@ h1{color:#fff;font-size:8cqw}
 #budgetHint{margin-top:.5cqw;padding:.8cqw 3cqw;border-radius:3cqw;background:#0B57E3;color:#fff;font-size:3cqw}
 .gate .msg{color:#FFC857}.gate .msg:empty{display:none}
 #mail{overflow-wrap:anywhere}
+dialog{border:2px solid #cfe0ff;border-radius:24px;background:#EDF3FF;box-shadow:0 12px 32px #06297a66;font-weight:600;overflow-x:hidden;text-align:center}
+dialog::before{content:"";display:block;height:44px;margin:-22px -22px 16px;background:linear-gradient(135deg,#06297A 55%,#0B66F0);border-radius:0 0 50% 50%/0 0 16px 16px}
+dialog::backdrop{background:#06297a99}
+#pop p{margin-bottom:16px;line-height:1.4}#pop input{margin-bottom:16px}
+#popNo{width:100%;padding:14px;margin-top:8px;border:1px solid #9bb8ee;border-radius:14px;font-weight:700}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -173,10 +178,23 @@ h1{color:#fff;font-size:8cqw}
 <button class="main">Continue</button>
 </form></dialog>
 
+<dialog id="pop"><form method="dialog"><p id="popMsg"></p><input id="popIn" autocomplete="off"><button class="main" value="ok">OK</button><button type="button" id="popNo">Cancel</button></form></dialog>
 <script>
+// App-styled replacement for alert, confirm and prompt.
+function popup(message, {value, cancel} = {}) {
+  const box = document.getElementById('pop'), input = document.getElementById('popIn'), no = document.getElementById('popNo');
+  if (box.open) return Promise.resolve(null);
+  document.getElementById('popMsg').textContent = message;
+  input.hidden = value === undefined; input.value = value ?? '';
+  no.hidden = !cancel && value === undefined;
+  no.onclick = () => box.close();
+  box.returnValue = '';
+  box.showModal();
+  return new Promise(done => box.addEventListener('close', () => done(box.returnValue !== 'ok' ? null : value === undefined ? true : input.value), {once: true}));
+}
 // ===== FILL THESE IN =====
-const SUPABASE_URL = 'https://cihcrubzuvbjbpbyelai.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_uzXAh9xAhAiZIOZ2qsRdNg_kGrxtOBX';  // the publishable (anon) key, never the secret key
+const SUPABASE_URL = 'https://cihcrubzuvbjbpbyelai.supabase.co';  // e.g. https://abcd.supabase.co
+const SUPABASE_KEY = '';  // the publishable (anon) key, never the secret key
 const OWNER_EMAIL = 'savquilo@gmail.com';   // where "Contact us" messages go
 // =========================
 const $ = id => document.getElementById(id);
@@ -260,8 +278,8 @@ function render() {
     row.querySelector('u').textContent = x.name;
     row.querySelector('u').style.textDecoration = 'none';
     row.querySelector('small').textContent = new Date(x.t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
-    row.querySelector('button').onclick = () => {
-      if (!confirm('Delete ' + x.name + '?')) return;
+    row.querySelector('button').onclick = async () => {
+      if (!await popup('Delete ' + x.name + '?', {cancel: true})) return;
       data.spent.splice(i, 1);
       saveData();
     };
@@ -287,7 +305,7 @@ async function api(path, body, token, method = 'POST') {
   if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(SUPABASE_URL + '/auth/v1/' + path, {method, headers, body: JSON.stringify(body)});
   const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(out.msg || out.message || out.error_description || 'Something went wrong.'), {code: out.error_code, status: res.status});
+  if (!res.ok) throw Object.assign(new Error(out.msg || out.message || out.error_description || 'Something went wrong.'), {code: out.error_code, status: res.status});
   return out;
 }
 let creating = !localStorage.getItem('hasAccount');
@@ -348,7 +366,7 @@ $('resend').onclick = () => run(async () => { await api('resend', {type: 'signup
 $('leave').onclick = () => { localStorage.removeItem('pending'); say(''); render(); };
 
 $('rename').onclick = async () => {
-  const name = (prompt('New username', user.name) || '').trim().slice(0, 20);
+  const name = (await popup('New username', {value: user.name}) || '').trim().slice(0, 20);
   if (!name || name === user.name) return;
   try {
     const save = () => api('user', {data: {username: name}}, user.token, 'PUT');
@@ -362,19 +380,19 @@ $('rename').onclick = async () => {
     user.name = name;
     localStorage.setItem('user', JSON.stringify(user));
     render();
-  } catch (e) { alert('Could not save the username. Log out, log in again and retry.'); }
+  } catch (e) { popup('Could not save the username. Log out, log in again and retry.'); }
 };
 $('contact').onclick = () => {
-  if (!OWNER_EMAIL) return alert('The contact email is not set up yet.');
+  if (!OWNER_EMAIL) return popup('The contact email is not set up yet.');
   location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name);
 };
-$('wipe').onclick = () => {
-  if (!confirm('Delete all savings, budget and expense records on this device? Your account stays.')) return;
+$('wipe').onclick = async () => {
+  if (!await popup('Delete all savings, budget and expense records on this device? Your account stays.', {cancel: true})) return;
   const currency = data.currency;
   localStorage.removeItem(key());
   if (currency) localStorage.setItem(key(), JSON.stringify({currency}));
   render();
-  alert('Saved data deleted.');
+  popup('Saved data deleted.');
 };
 const codes = Intl.supportedValuesOf ? Intl.supportedValuesOf('currency') : ['USD','EUR','GBP','JPY','CNY','PHP','INR','AUD','CAD','SGD','HKD','KRW','AED','SAR','CHF','IDR','MYR','THB','VND','BRL','MXN','ZAR','NGN','NZD'];
 const curName = window.Intl.DisplayNames ? new Intl.DisplayNames(['en'], {type: 'currency'}) : {of: c => c};
@@ -428,12 +446,12 @@ $('expForm').onsubmit = e => {
   saveData();
 };
 
-const ask = (title, value) => {
-  const input = prompt(title, value);
+const ask = async (title, value) => {
+  const input = await popup(title, {value: value ?? ''});
   if (input === null) return null;
   const n = Number(input.replace(/,/g, ''));
   if (input.trim() && Number.isFinite(n) && n >= 0) return Math.round(n * 100) / 100;
-  alert('Enter a positive number.');
+  popup('Enter a positive number.');
   return null;
 };
 const sum = () => data.banks.reduce((s, b) => s + b.amount, 0);
@@ -445,7 +463,7 @@ function commit(change, bank) {
 }
 let taking = false;
 function openBox(withdraw) {
-  if (withdraw && !data.banks.some(b => b.amount > 0)) return alert('No savings to withdraw yet.');
+  if (withdraw && !data.banks.some(b => b.amount > 0)) return popup('No savings to withdraw yet.');
   taking = withdraw;
   $('money').reset();
   $('err').textContent = '';
@@ -480,16 +498,16 @@ $('money').onsubmit = e => {
   $('box').close();
   commit(change, bank.name);
 };
-function editBank(i) {
-  const b = data.banks[i], n = ask('New ' + b.name + ' balance', b.amount);
+async function editBank(i) {
+  const b = data.banks[i], n = await ask('New ' + b.name + ' balance', b.amount);
   if (n === null || n === b.amount) return;
   const change = n - b.amount;
   b.amount = n;
   commit(change, b.name);
 }
-function removeBank(i) {
+async function removeBank(i) {
   const b = data.banks[i];
-  if (!confirm('Remove ' + b.name + '?')) return;
+  if (!await popup('Remove ' + b.name + '?', {cancel: true})) return;
   data.banks.splice(i, 1);
   commit(-b.amount, b.name);
 }
