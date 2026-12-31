@@ -80,6 +80,15 @@ dialog::backdrop{background:#06297a99}
 #addDebt,.pay{background:#0B57E3;color:#fff;border-radius:3cqw;padding:2cqw 3cqw;font-size:3.5cqw}
 #dtList,#dtPaid{overflow-y:auto;flex:1}#debtErr{color:#E8333B}
 #money label[hidden]{display:none}
+#chat{position:fixed;inset:0;z-index:20;max-width:480px;margin:auto;display:flex;flex-direction:column;background:#DCE9FF}
+#chat[hidden]{display:none}
+#chat header{display:flex;gap:12px;align-items:center;padding:16px;background:#06297A;color:#fff;font-weight:700;text-align:left;overflow-wrap:anywhere}
+#note{padding:10px;font-size:14px;background:#fff3d6}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px}
+.msg-b{max-width:80%;padding:10px 14px;border-radius:16px;background:#fff;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.msg-b small{display:block;font-size:11px;opacity:.7}
+.msg-b.mine{align-self:flex-end;background:#0B57E3;color:#fff}
+#chatForm{display:flex;gap:8px;padding:10px;background:#fff}#chatForm .main{width:auto}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -177,6 +186,11 @@ dialog::backdrop{background:#06297a99}
 <label>Who or what account<input id="debtName" maxlength="30"></label>
 <label>Amount you owe<input id="debtAmount" inputmode="decimal"></label>
 <p id="debtErr"></p><button class="main">Save</button><button type="button" id="debtCancel">Cancel</button></form></dialog>
+<dialog id="contactBox"><div class="stack"><b>Contact us</b>
+<button class="main" id="byEmail">Email savquilo@gmail.com</button><button class="main" id="byChat">Chat with us</button><button id="contactNo">Cancel</button></div></dialog>
+<div id="chat" hidden><header><button id="chatBack" aria-label="Back">←</button><span id="chatTitle"></span></header>
+<p id="note">Our support team will reply within a day.</p><div id="msgs"></div>
+<form id="chatForm"><input id="chatText" maxlength="1000" placeholder="Type your message" autocomplete="off"><button class="main">Send</button></form></div>
 <dialog id="expBox"><form id="expForm" class="stack">
 <h3>Add expense</h3>
 <label>What was it for?<input id="expName" maxlength="30" autocomplete="off" required></label>
@@ -321,6 +335,7 @@ function render() {
 
 function show(tab) {
   $('panel').hidden = tab !== 'Profile';
+  $('hello').hidden = tab === 'Profile';
   $('ex').hidden = tab !== 'Expenses';
   $('sv').hidden = tab !== 'Savings';
   $('dt').hidden = tab !== 'Debts';
@@ -410,9 +425,73 @@ $('rename').onclick = async () => {
     render();
   } catch (e) { popup('Could not save the username. Log out, log in again and retry.'); }
 };
-$('contact').onclick = () => {
-  if (!OWNER_EMAIL) return popup('The contact email is not set up yet.');
-  location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name);
+// Support chat. The Supabase table rules decide who can read each message.
+const isOwner = () => user.email === OWNER_EMAIL;
+let thread = null, timer, shown = '';
+async function db(query, body) {
+  const send = () => fetch(SUPABASE_URL + '/rest/v1/messages' + query, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json'}});
+  let res = await send();
+  if (res.status === 401) {
+    const t = await api('token?grant_type=refresh_token', {refresh_token: user.refresh});
+    user.token = t.access_token; user.refresh = t.refresh_token;
+    localStorage.setItem('user', JSON.stringify(user));
+    res = await send();
+  }
+  if (!res.ok) throw new Error('Chat is not available right now.');
+  return body ? null : res.json();
+}
+async function loadChat() {
+  clearTimeout(timer);
+  if ($('chat').hidden) return;
+  const list = isOwner() && !thread;
+  $('chatTitle').textContent = list ? 'Support inbox' : thread ? thread.email : 'Chat with us';
+  $('note').hidden = isOwner();
+  $('chatForm').style.display = list ? 'none' : '';
+  try {
+    const filter = isOwner() ? (thread ? '&user_id=eq.' + thread.id : '') : '&user_id=eq.' + user.id;
+    const rows = await db('?select=*&order=created_at.desc&limit=500' + filter);
+    const stamp = (thread ? thread.id : '') + ':' + rows.length + ':' + (rows[0] && rows[0].id);
+    if (stamp !== shown) {
+      shown = stamp;
+      const seen = new Set();
+      const items = list ? rows.filter(m => !seen.has(m.user_id) && seen.add(m.user_id)) : rows.reverse();
+      $('msgs').replaceChildren(...items.map(m => {
+        const el = document.createElement(list ? 'button' : 'div'), info = document.createElement('small');
+        el.className = 'msg-b' + (!list && m.from_support === isOwner() ? ' mine' : '');
+        el.textContent = m.body;
+        info.textContent = (list ? m.email + (m.from_support ? ' · replied' : ' · needs reply') + ' · ' : m.from_support ? 'Support · ' : '') + new Date(m.created_at).toLocaleString();
+        el.prepend(info);
+        if (list) el.onclick = () => { thread = {id: m.user_id, email: m.email}; loadChat(); };
+        return el;
+      }));
+      if (!items.length) $('msgs').textContent = 'No messages yet.';
+      $('msgs').scrollTop = list ? 0 : $('msgs').scrollHeight;
+    }
+  } catch (e) { shown = ''; $('msgs').textContent = e.message === 'Failed to fetch' ? 'No internet connection.' : 'Chat is not available right now.'; }
+  clearTimeout(timer);
+  timer = setTimeout(loadChat, 10000);
+}
+$('contact').onclick = () => $('contactBox').showModal();
+$('contactNo').onclick = () => $('contactBox').close();
+$('byEmail').onclick = () => { $('contactBox').close(); location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name); };
+$('byChat').onclick = () => { $('contactBox').close(); thread = null; shown = ''; $('msgs').textContent = 'Loading…'; $('chat').hidden = false; loadChat(); };
+$('chatBack').onclick = () => {
+  if (isOwner() && thread) { thread = null; shown = ''; return loadChat(); }
+  $('chat').hidden = true; clearTimeout(timer);
+};
+$('chatForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = $('chatText').value.trim(), button = e.target.querySelector('button');
+  if (!body || button.disabled) return;
+  button.disabled = true;
+  try {
+    await db('', isOwner() ? {body, user_id: thread.id, email: thread.email, from_support: true} : {body});
+    $('chatText').value = '';
+    await loadChat();
+    if (!isOwner()) popup('Message sent. We will reply within a day.');
+  } catch (err) { popup('Message not sent. Check your connection and try again.'); }
+  button.disabled = false;
 };
 $('wipe').onclick = async () => {
   if (!await popup('Delete all savings, budget and expense records on this device? Your account stays.', {cancel: true})) return;
