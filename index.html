@@ -73,6 +73,12 @@ dialog::before{content:"";display:block;height:44px;margin:-22px -22px 16px;back
 dialog::backdrop{background:#06297a99}
 #pop p{margin-bottom:16px;line-height:1.4}#pop input{margin-bottom:16px}
 #popNo{width:100%;padding:14px;margin-top:8px;border:1px solid #9bb8ee;border-radius:14px;font-weight:700}
+#dt{position:absolute;inset:0;z-index:5}#dt>img{width:100%;height:100%;display:block}
+#dt>button,#dt>.card,#dt>section,#dt>h1{position:absolute}
+#dt .card{background:#EDF3FF;border:1px solid #fff;border-radius:6cqw;box-shadow:0 1cqw 3cqw #5b93ff66;color:#0B3FB8;font-size:4.3cqw;font-weight:700;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#dt section.card{justify-content:flex-start;align-items:stretch;padding:3cqw 4cqw}
+#addDebt,.pay{background:#0B57E3;color:#fff;border-radius:3cqw;padding:2cqw 3cqw;font-size:3.5cqw}
+#dtList{overflow-y:auto;flex:1}#debtErr{color:#E8333B}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -136,10 +142,20 @@ dialog::backdrop{background:#06297a99}
 <header>Expense History<button id="addExp">+ Add expense</button></header>
 <div id="exList"></div></section>
 </div>
+<div id="dt" hidden>
+<img src="expenses.png" alt="">
+<button id="dtBack" aria-label="Back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
+<h1 style="left:25%;top:1.9%;width:50%">Debts</h1>
+<div class="card" id="dtTotal" style="left:3.2%;top:11%;width:94.5%;height:11.4%">Total Debt Left<b></b></div>
+<section class="card" style="left:3.2%;top:24.2%;width:94.5%;height:60.2%">
+<header>My Debts<button id="addDebt">+ Add debt</button></header>
+<div id="dtList"></div></section>
+</div>
 <nav>
 <button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg></i><span>Home</span></button>
 <button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 6 0 0 1 12-5l4-2v4l2 2v4l-3 1-2 4h-3v-2H9v2H6l-1-4-3-2v-3z"/><circle cx="11" cy="4" r="2.5"/></svg></i><span>Savings</span></button>
 <button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM8 7v2h8V7zm0 5v2h8v-2z"/></svg></i><span>Expenses</span></button>
+<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 5h20v14H2zM4 9v2h16V9zm1 5v2h6v-2z"/></svg></i><span>Debts</span></button>
 <button><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-12 18-12 18 0z"/></svg></i><span>Profile</span></button>
 </nav></div></div>
 
@@ -154,6 +170,10 @@ dialog::backdrop{background:#06297a99}
 <button type="button" id="cancel">Cancel</button>
 </form></dialog>
 
+<dialog id="debtBox"><form id="debtForm" class="stack"><b>Add debt</b>
+<label>Who or what account<input id="debtName" maxlength="30"></label>
+<label>Amount you owe<input id="debtAmount" inputmode="decimal"></label>
+<p id="debtErr"></p><button class="main">Save</button><button type="button" id="debtCancel">Cancel</button></form></dialog>
 <dialog id="expBox"><form id="expForm" class="stack">
 <h3>Add expense</h3>
 <label>What was it for?<input id="expName" maxlength="30" autocomplete="off" required></label>
@@ -221,7 +241,7 @@ function render() {
   $('app').hidden = !ready || !signedIn;
   $('sentTo').textContent = pending || '';
   if (!signedIn) return;
-  data = {total: 0, monthly: 0, salary: 0, expense: 0, growth: 0, weekly: 0, banks: [], history: [], spent: []};
+  data = {total: 0, monthly: 0, salary: 0, expense: 0, growth: 0, weekly: 0, banks: [], history: [], spent: [], debts: []};
   try { Object.assign(data, JSON.parse(localStorage.getItem(key()))); } catch (e) {}
   // Clear sample salary and expense saved by the earlier version (once).
   if (!data.clean) {
@@ -271,6 +291,7 @@ function render() {
   $('budgetHint').textContent = data.salary ? '✎ Edit' : '✎ Enter amount';
   $('exSpent').querySelector('b').textContent = peso(data.expense);
   $('exLeft').querySelector('b').textContent = peso((Math.round(data.salary * 100) - Math.round(data.expense * 100)) / 100);
+  renderDebts();
   $('exList').replaceChildren(...data.spent.map((x, i) => {
     const row = document.createElement('div');
     row.className = 'row out';
@@ -280,6 +301,9 @@ function render() {
     row.querySelector('small').textContent = new Date(x.t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
     row.querySelector('button').onclick = async () => {
       if (!await popup('Delete ' + x.name + '?', {cancel: true})) return;
+      // Deleting a debt payment puts the amount back on that debt.
+      const d = data.debts.find(d => d.id === x.debt);
+      if (d) d.left = Math.round((d.left + x.a) * 100) / 100;
       data.spent.splice(i, 1);
       saveData();
     };
@@ -296,6 +320,7 @@ function show(tab) {
   $('panel').hidden = tab !== 'Profile';
   $('ex').hidden = tab !== 'Expenses';
   $('sv').hidden = tab !== 'Savings';
+  $('dt').hidden = tab !== 'Debts';
   document.querySelectorAll('nav button').forEach(b => b.textContent === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 
@@ -421,6 +446,45 @@ function setBudget() {
   $('budgetErr').textContent = '';
   $('budgetBox').showModal();
 }
+function renderDebts() {
+  $('dtTotal').querySelector('b').textContent = peso(data.debts.reduce((t, d) => t + Math.round(d.left * 100), 0) / 100);
+  $('dtList').replaceChildren(...data.debts.map(d => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span><b></b><small></small></span><button class="pay">Pay</button><button aria-label="Delete debt">✕</button>`;
+    row.querySelector('b').textContent = d.name;
+    row.querySelector('small').textContent = d.left ? peso(d.left) + ' left of ' + peso(d.total) : 'Fully paid';
+    const [pay, del] = row.querySelectorAll('button');
+    pay.hidden = !d.left;
+    pay.onclick = async () => {
+      const n = await ask('Pay ' + d.name + ' (' + peso(d.left) + ' left)', '');
+      if (n === null) return;
+      if (!n || n > d.left) return popup('Enter an amount above 0 and not more than ' + peso(d.left) + '.');
+      d.left = Math.round((d.left - n) * 100) / 100;
+      data.spent.unshift({name: 'Debt payment: ' + d.name, a: n, t: Date.now(), debt: d.id});
+      saveData();
+    };
+    del.onclick = async () => {
+      if (!await popup('Delete the debt ' + d.name + '? Past payments stay in Expenses.', {cancel: true})) return;
+      data.debts = data.debts.filter(x => x !== d);
+      saveData();
+    };
+    return row;
+  }));
+  if (!data.debts.length) $('dtList').innerHTML = '<p class="empty">No debts yet. Tap “+ Add debt” to start.</p>';
+}
+$('addDebt').onclick = () => { $('debtForm').reset(); $('debtErr').textContent = ''; $('debtBox').showModal(); };
+$('debtCancel').onclick = () => $('debtBox').close();
+$('dtBack').onclick = () => show('Home');
+$('debtForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('debtName').value.trim();
+  const n = Math.round(Number($('debtAmount').value.replace(/,/g, '')) * 100) / 100;
+  if (!name || !Number.isFinite(n) || n <= 0) return $('debtErr').textContent = 'Enter a name and an amount above 0.';
+  data.debts.push({id: Date.now(), name, total: n, left: n});
+  $('debtBox').close();
+  saveData();
+};
 $('budgetCancel').onclick = () => $('budgetBox').close();
 $('budgetForm').onsubmit = e => {
   e.preventDefault();
