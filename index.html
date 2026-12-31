@@ -143,6 +143,9 @@ nav [aria-current]{color:#0B57E3}
 #panel button{font-size:4.4cqw;padding:3.6cqw;flex-shrink:0}
 #panel p:not(#me){font-size:3.4cqw!important}
 @media (min-width:600px) and (orientation:landscape){#panel{font-size:18px;padding:24px;overflow:visible}#who{font-size:36px}#mail{font-size:22px}#panel button{font-size:18px;padding:16px}#panel p:not(#me){font-size:14px!important}}
+.pw{position:relative}.pw input{padding-right:54px}
+#eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;color:#06297A}
+#eye .slash{display:none}#eye[aria-pressed="true"] .slash{display:inline}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -152,7 +155,7 @@ nav [aria-current]{color:#0B57E3}
   <h2 id="authTitle"></h2>
   <input id="email" type="email" placeholder="Email" autocomplete="email" required>
   <input id="username" placeholder="Username" autocomplete="username" maxlength="20">
-  <input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required>
+  <div class="pw"><input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><button type="button" id="eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>
   <p class="msg" role="alert"></p>
   <button class="main" id="authGo"></button>
   <button type="button" id="swap"></button>
@@ -466,6 +469,7 @@ $('auth').onsubmit = e => {
     }
     localStorage.setItem('pending', email);
     $('password').value = '';
+    showPassword(false);
     render();
   });
 };
@@ -851,4 +855,11 @@ $('size').value = document.documentElement.dataset.size;
 $('size').onchange = () => setSize($('size').value);
 $('prefs').onclick = () => $('prefBox').showModal();
 $('prefOk').onclick = () => $('prefBox').close();
+// Eye button: show or hide the password.
+function showPassword(show) {
+  $('password').type = show ? 'text' : 'password';
+  $('eye').setAttribute('aria-pressed', show);
+  $('eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+}
+$('eye').onclick = () => showPassword($('password').type === 'password');
 </script></body></html>
