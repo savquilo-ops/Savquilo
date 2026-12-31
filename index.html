@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Savquilo">
+<title>Savquilo</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#06297A">
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+body{background:#DCE9FF;color:#06297A;text-align:center}
+[hidden]{display:none!important}
+#splash{position:fixed;inset:0;background:#052882;z-index:9}
+#splash img{width:100%;height:100%;object-fit:contain}
+.gate{min-height:100dvh;background:#06297A;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;max-width:480px;margin:auto}
+.logo{width:130px;border-radius:30px;align-self:center}
+input{width:100%;padding:15px;border:1px solid #9bb8ee;border-radius:14px;font-size:16px}
+button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
+.main{background:#0B57E3;color:#fff;padding:16px;border-radius:14px;font-weight:700;width:100%}
+#app{min-height:100dvh;background:#8fb8ff;display:flex;justify-content:center;align-items:center}
+#screen{position:relative;width:min(100vw,calc(100dvh*876/1637));aspect-ratio:876/1637;container-type:inline-size}
+#screen>img{width:100%;height:100%;display:block}
+#screen>button,#screen>div,#panel{position:absolute;padding:0;white-space:nowrap}
+#screen b{font-weight:800}
+.hot{color:transparent;border-radius:30%}
+#panel{background:#fff;border-radius:18px;padding:24px;white-space:normal;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#info{white-space:pre-line;line-height:2}
+nav{position:absolute;left:2%;right:2%;bottom:1.5%;display:flex;align-items:flex-end}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:0;color:#06297A}
+nav i{position:relative;display:grid;place-items:center;width:13cqw;height:13cqw;border-radius:50%;background:#BBD3FF}
+nav svg{width:60%;height:60%;fill:currentColor}
+nav span{font-size:3.5cqw;font-weight:700;height:5cqw}
+nav [aria-current] i{width:19cqw;height:19cqw;background:#06369E;color:#fff;border:1cqw solid #fff;box-shadow:0 1cqw 3cqw #06297a66}
+nav [aria-current] i::before{content:"";position:absolute;bottom:105%;left:50%;width:1.3cqw;height:4.5cqw;border-radius:1cqw;background:#FFC857;box-shadow:-5cqw 1.2cqw #FFC857,5cqw 1.2cqw #FFC857}
+#sv{position:absolute;inset:0;z-index:5;font-weight:800}
+#sv>img{width:100%;height:100%;display:block}
+#sv>button,#sv>div{position:absolute;padding:0;white-space:nowrap}
+.bank{display:flex;margin-bottom:1cqw;background:#fff9;border:1px solid #cfe0ff;border-radius:4cqw;color:#0645C8;font-size:4.2cqw}
+.bank button{display:flex;justify-content:space-between;gap:3cqw;padding:3cqw 4cqw;font-weight:800}
+.bank button:first-child{flex:1;min-width:0}.bank span{overflow:hidden;text-overflow:ellipsis}
+.empty{padding:9cqw 4cqw;font-size:3.6cqw;font-weight:400;color:#5A6794;white-space:normal}
+.row{display:flex;align-items:center;gap:3cqw;height:12.2cqw;padding:0 1cqw;border-bottom:1px solid #c9dcff;text-align:left;font-size:3.5cqw;color:#06297A}
+.row i{width:7cqw;height:7cqw;border-radius:50%;background:#0B66F0;color:#fff;font:700 6cqw/7cqw system-ui;text-align:center}
+.row span{flex:1}.row small{display:block;font-weight:400;color:#5A6794;font-size:3cqw}
+.row em{font-style:normal;color:#0B66F0}
+.row.out i{background:#FF4D4F}.row.out em{color:#E8333B}
+dialog{margin:auto;width:min(90vw,360px);border:0;border-radius:18px;padding:22px;color:#06297A}
+dialog::backdrop{background:#0008}
+#money{display:flex;flex-direction:column;gap:12px}
+#money label{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:700}
+select{width:100%;padding:15px;border:1px solid #9bb8ee;border-radius:14px;font-size:16px;background:#fff}
+#err{color:#E8333B}#err:empty{display:none}
+nav{z-index:6}
+:is(#sv,#ex):not([hidden])~nav{left:0;right:0;bottom:0;padding:2cqw 2%;background:#DCE9FF;border-radius:6cqw 6cqw 0 0}
+:is(#sv,#ex):not([hidden])~nav [aria-current] i{margin-top:-6cqw}
+#ex{position:absolute;inset:0;z-index:5}
+#ex>img{width:100%;height:100%;display:block}
+#ex>button,#ex>div,#ex>section,#ex>h1{position:absolute}
+h1{color:#fff;font-size:8cqw}
+#ex .card{background:#EDF3FF;border:1px solid #fff;border-radius:6cqw;box-shadow:0 1cqw 3cqw #5b93ff66;color:#0B3FB8;font-size:4.3cqw;font-weight:700;padding:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.card b{color:#06208C;font-size:7.5cqw}
+#ex section.card{justify-content:flex-start;align-items:stretch;padding:3cqw 4cqw}
+.card header{display:flex;justify-content:space-between;align-items:center;padding-bottom:2cqw;border-bottom:1px solid #c9dcff;font-size:4.8cqw}
+#addExp{background:#0B57E3;color:#fff;border-radius:3cqw;padding:2cqw 3cqw;font-size:3.5cqw}
+#exList{overflow-y:auto;flex:1}
+#expErr{color:#E8333B}
+.stack{display:flex;flex-direction:column;gap:12px}
+.stack label{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:700}
+#budgetHint{margin-top:.5cqw;padding:.8cqw 3cqw;border-radius:3cqw;background:#0B57E3;color:#fff;font-size:3cqw}
+.gate .msg{color:#FFC857}.gate .msg:empty{display:none}
+#mail{overflow-wrap:anywhere}
+</style></head><body>
+<div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
+
+<form id="auth" class="gate" hidden>
+  <img class="logo" src="icon.png" alt="">
+  <h1>Savquilo</h1>
+  <h2 id="authTitle"></h2>
+  <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+  <input id="username" placeholder="Username" autocomplete="username" maxlength="20">
+  <input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required>
+  <p class="msg" role="alert"></p>
+  <button class="main" id="authGo"></button>
+  <button type="button" id="swap"></button>
+</form>
+
+<form id="verify" class="gate" hidden>
+  <img class="logo" src="icon.png" alt="">
+  <h1>Savquilo</h1>
+  <h2>Verify your email</h2>
+  <p>Enter the verification code we sent to <b id="sentTo"></b></p>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Verification code" required>
+  <p class="msg" role="alert"></p>
+  <button class="main">Verify</button>
+  <button type="button" id="resend">Send a new code</button>
+  <button type="button" id="leave">Use a different email</button>
+</form>
+
+<div id="app" hidden><div id="screen">
+<img src="home.png" alt="Savings dashboard">
+<button id="pig" aria-label="Open savings" style="left:4%;top:18%;width:29%;height:17%;background:none"></button>
+<button id="total" aria-label="Edit total" style="left:33.68%;top:25.47%;width:60.27%;height:6.23%;font-size:11cqw;color:#fff"><b></b></button>
+<button id="growth" aria-label="Open savings" style="left:82.31%;top:19.85%;width:11.07%;height:2.87%;font-size:3.8cqw;color:#fff"><b></b></button>
+<button id="monthly" aria-label="Open savings" style="left:19.52%;top:44.84%;width:28.77%;height:3.30%;font-size:4.6cqw;color:#06297A"><b></b></button>
+<button id="expense" aria-label="Open expenses" style="left:66.55%;top:44.84%;width:28.77%;height:3.30%;font-size:4.6cqw;color:#06297A"><b></b></button>
+<button id="salary" aria-label="Edit budget" style="left:20.66%;top:59.87%;width:28.20%;height:3.24%;font-size:4.6cqw;color:#06297A"><b></b></button>
+<div id="balance" style="left:67.01%;top:59.99%;width:29.22%;height:3.24%;font-size:4.6cqw;color:#0B73F0"><b></b></div>
+<div style="left:65.98%;top:41.66%;width:28.54%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Expense</div>
+<div style="left:21.23%;top:56.87%;width:26.26%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Budget</div>
+<div style="left:67.47%;top:55.77%;width:27.40%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Available<br>Balance</div>
+<div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis"></div>
+<section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><h2>Profile</h2><p><b id="who"></b><br><span id="mail"></span></p>
+<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><button id="logout">Log out</button></section>
+<div id="sv" hidden>
+<img src="savings-v2.png" alt="Savings">
+<button id="back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
+<div id="svTotal" style="left:4.2%;top:16.1%;width:44%;height:4.6%;font-size:7.5cqw;text-align:center;color:#06208C"></div>
+<div id="weekly" style="left:52.6%;top:16.1%;width:44%;height:4.6%;font-size:7.5cqw;text-align:center;color:#06208C"></div>
+<button id="add" style="left:6.5%;top:43.8%;width:42.5%;height:4%;font-size:3.5cqw;border-radius:3cqw;background:#0B57E3;color:#fff">Add savings</button>
+<button id="take" style="left:51%;top:43.8%;width:42.5%;height:4%;font-size:3.5cqw;border-radius:3cqw;background:#fff;color:#0B57E3;border:1px solid #0B57E3">Withdraw savings</button>
+<div id="banks" style="left:5.67%;top:29.8%;width:88.77%;height:13%;overflow-y:auto"></div>
+<div id="hist" style="left:6.11%;top:58.78%;width:87.90%;height:25.54%;overflow-y:auto"></div>
+</div>
+<div id="ex" hidden>
+<img src="expenses.png" alt="">
+<button id="exBack" aria-label="Back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
+<h1 style="left:25%;top:1.9%;width:50%">Expenses</h1>
+<button class="card" id="exBudget" style="left:3.2%;top:11%;width:45.5%;height:11.4%">Weekly Budget<b></b><small id="budgetHint"></small></button>
+<div class="card" id="exSpent" style="left:52.2%;top:11%;width:45.5%;height:11.4%">Weekly Expense<b></b></div>
+<div class="card" id="exLeft" style="left:3.2%;top:24.2%;width:94.5%;height:11.4%">Available Balance<b></b></div>
+<section class="card" style="left:3.2%;top:37.2%;width:94.5%;height:47.2%">
+<header>Expense History<button id="addExp">+ Add expense</button></header>
+<div id="exList"></div></section>
+</div>
+<nav>
+<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg></i><span>Home</span></button>
+<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 6 0 0 1 12-5l4-2v4l2 2v4l-3 1-2 4h-3v-2H9v2H6l-1-4-3-2v-3z"/><circle cx="11" cy="4" r="2.5"/></svg></i><span>Savings</span></button>
+<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM8 7v2h8V7zm0 5v2h8v-2z"/></svg></i><span>Expenses</span></button>
+<button><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-12 18-12 18 0z"/></svg></i><span>Profile</span></button>
+</nav></div></div>
+
+<dialog id="box"><form id="money">
+<h3 id="boxTitle"></h3>
+<label id="nameRow">Bank name<input id="bankName" maxlength="24" list="known" autocomplete="off"></label>
+<datalist id="known"></datalist>
+<label id="pickRow">Bank<select id="pick"></select></label>
+<label>Amount<input id="amount" inputmode="decimal" autocomplete="off"></label>
+<p id="err" role="alert"></p>
+<button class="main" id="ok"></button>
+<button type="button" id="cancel">Cancel</button>
+</form></dialog>
+
+<dialog id="expBox"><form id="expForm" class="stack">
+<h3>Add expense</h3>
+<label>What was it for?<input id="expName" maxlength="30" autocomplete="off" required></label>
+<label>Amount<input id="expAmount" inputmode="decimal" autocomplete="off" required></label>
+<p id="expErr" role="alert"></p>
+<button class="main">Add expense</button>
+<button type="button" id="expCancel">Cancel</button>
+</form></dialog>
+
+<dialog id="budgetBox"><form id="budgetForm" class="stack">
+<h3>Weekly budget</h3>
+<label>Amount<input id="budgetAmount" inputmode="decimal" autocomplete="off"></label>
+<p id="budgetErr" role="alert" style="color:#E8333B"></p>
+<button class="main">Save budget</button>
+<button type="button" id="budgetCancel">Cancel</button>
+</form></dialog>
+
+<dialog id="curBox"><form id="curForm" class="stack">
+<h3>Choose your currency</h3>
+<p>All amounts in the app will use it.</p>
+<label>Currency<select id="currency"></select></label>
+<button class="main">Continue</button>
+</form></dialog>
+
+<script>
+// ===== FILL THESE IN =====
+const SUPABASE_URL = 'https://urittvlgvfoukqhhopba.supabase.co';  // e.g. https://abcd.supabase.co
+const SUPABASE_KEY = '';  // the publishable (anon) key, never the secret key
+const OWNER_EMAIL = 'savquilo@gmail.com';   // where "Contact us" messages go
+// =========================
+const $ = id => document.getElementById(id);
+let user = null, data, ready = false;
+try { user = JSON.parse(localStorage.getItem('user')); } catch (e) {}
+const peso = n => new Intl.NumberFormat(undefined, {style: 'currency', currency: (data && data.currency) || 'USD', currencyDisplay: 'narrowSymbol'}).format(n);
+
+// Keeps amounts saved by the earlier login version.
+const key = () => user.id ? 'data:' + user.id : 'data';
+
+// Net savings from Sunday 12:00 AM up to the end of Saturday.
+function weekTotal(history, now) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+  const cents = history.reduce((s, x) => new Date(x.t) >= start && new Date(x.t) < end ? s + Math.round(x.a * 100) : s, 0);
+  return cents / 100;
+}
+
+function render() {
+  $('splash').hidden = ready;
+  const signedIn = !!(user && user.token), pending = localStorage.getItem('pending');
+  $('auth').hidden = !ready || signedIn || !!pending;
+  $('verify').hidden = !ready || signedIn || !pending;
+  $('app').hidden = !ready || !signedIn;
+  $('sentTo').textContent = pending || '';
+  if (!signedIn) return;
+  data = {total: 0, monthly: 0, salary: 0, expense: 0, growth: 0, weekly: 0, banks: [], history: [], spent: []};
+  try { Object.assign(data, JSON.parse(localStorage.getItem(key()))); } catch (e) {}
+  // Clear sample salary and expense saved by the earlier version (once).
+  if (!data.clean) {
+    if (data.salary === 8000) data.salary = 0;
+    if (data.expense === 3200) data.expense = 0;
+    data.clean = true;
+  }
+  // Drop the sample banks and history saved by the earlier version.
+  data.history = data.history.filter(x => !x.sample);
+  if (typeof data.banks[0] === 'number') {
+    const real = data.history.length > 0;
+    data.banks = real ? data.banks.map((amount, i) => ({name: ['Maya', 'Maribank', 'GoTyme'][i], amount})).filter(b => b.amount > 0) : [];
+    if (!real) data.weekly = 0;
+  }
+  data.total = sum();
+  const now = new Date();
+  const month = data.history.filter(x => { const d = new Date(x.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  data.monthly = month.reduce((s, x) => s + Math.round(x.a * 100), 0) / 100;
+  const before = data.total - data.monthly;
+  data.growth = before > 0 ? Math.round(data.monthly / before * 100) : 0;
+  data.expense = weekTotal(data.spent, now);
+  for (const k of ['total', 'monthly', 'salary', 'expense']) $(k).querySelector('b').textContent = peso(data[k]);
+  $('balance').querySelector('b').textContent = peso(data.salary - data.expense);
+  $('growth').querySelector('b').textContent = (data.growth > 0 ? '+' : '') + data.growth + '%';
+  $('svTotal').textContent = peso(data.total);
+  $('weekly').textContent = peso(weekTotal(data.history, new Date()));
+  $('banks').replaceChildren(...data.banks.map((b, i) => {
+    const row = document.createElement('div');
+    row.className = 'bank';
+    row.innerHTML = '<button><span></span><b></b></button><button aria-label="Remove bank">✕</button>';
+    row.querySelector('span').textContent = b.name;
+    row.querySelector('b').textContent = peso(b.amount);
+    row.firstChild.onclick = () => editBank(i);
+    row.lastChild.onclick = () => removeBank(i);
+    return row;
+  }));
+  if (!data.banks.length) $('banks').innerHTML = '<p class="empty">No banks yet. Tap “Add savings” to start.</p>';
+  $('hist').replaceChildren(...data.history.map(({a, t, b}) => {
+    const row = document.createElement('div');
+    row.className = a < 0 ? 'row out' : 'row';
+    const when = new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+    row.innerHTML = `<i>${a < 0 ? '−' : '+'}</i><span>${a < 0 ? 'Withdrew' : 'Added'} Savings<small>${when}</small></span><em>${a < 0 ? '-' : '+'} ${peso(Math.abs(a))}</em>`;
+    if (b) row.querySelector('small').prepend(b + ' · ');
+    return row;
+  }));
+  $('exBudget').querySelector('b').textContent = peso(data.salary);
+  $('budgetHint').textContent = data.salary ? '✎ Edit' : '✎ Enter amount';
+  $('exSpent').querySelector('b').textContent = peso(data.expense);
+  $('exLeft').querySelector('b').textContent = peso((Math.round(data.salary * 100) - Math.round(data.expense * 100)) / 100);
+  $('exList').replaceChildren(...data.spent.map((x, i) => {
+    const row = document.createElement('div');
+    row.className = 'row out';
+    row.innerHTML = `<i>−</i><span><u></u><small></small></span><em>- ${peso(x.a)}</em><button aria-label="Delete expense">✕</button>`;
+    row.querySelector('u').textContent = x.name;
+    row.querySelector('u').style.textDecoration = 'none';
+    row.querySelector('small').textContent = new Date(x.t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+    row.querySelector('button').onclick = () => {
+      if (!confirm('Delete ' + x.name + '?')) return;
+      data.spent.splice(i, 1);
+      saveData();
+    };
+    return row;
+  }));
+  if (!data.spent.length) $('exList').innerHTML = '<p class="empty">No expenses yet. Tap “+ Add expense” to start.</p>';
+  if (ready && !data.currency) setTimeout(pickCurrency);
+  $('who').textContent = user.name;
+  $('mail').textContent = user.email;
+  $('hello').textContent = 'Hi, ' + user.name + '!';
+}
+
+function show(tab) {
+  $('panel').hidden = tab !== 'Profile';
+  $('ex').hidden = tab !== 'Expenses';
+  $('sv').hidden = tab !== 'Savings';
+  document.querySelectorAll('nav button').forEach(b => b.textContent === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+
+async function api(path, body, token, method = 'POST') {
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Accounts are not set up yet.');
+  const headers = {apikey: SUPABASE_KEY, 'Content-Type': 'application/json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(SUPABASE_URL + '/auth/v1/' + path, {method, headers, body: JSON.stringify(body)});
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(out.msg || out.error_description || 'Something went wrong.'), {code: out.error_code, status: res.status});
+  return out;
+}
+let creating = !localStorage.getItem('hasAccount');
+function setMode() {
+  $('authTitle').textContent = $('authGo').textContent = creating ? 'Create account' : 'Log in';
+  $('swap').textContent = creating ? 'I already have an account' : 'Create a new account';
+  $('username').hidden = !creating;
+  $('username').required = creating;
+}
+const say = text => document.querySelectorAll('.msg').forEach(p => p.textContent = text);
+async function run(task) {
+  say('');
+  const buttons = document.querySelectorAll('.gate button');
+  buttons.forEach(b => b.disabled = true);
+  try { await task(); } catch (e) { say(e.message === 'Failed to fetch' ? 'No internet connection.' : e.message); }
+  buttons.forEach(b => b.disabled = false);
+}
+function signIn(s) {
+  if (!s.access_token || !s.user.email_confirmed_at) throw new Error('Your email is not verified yet.');
+  user = {id: s.user.id, email: s.user.email, name: (s.user.user_metadata || {}).username || s.user.email.split('@')[0], token: s.access_token, refresh: s.refresh_token};
+  localStorage.setItem('user', JSON.stringify(user));
+  localStorage.setItem('hasAccount', '1');
+  localStorage.removeItem('pending');
+  // Move savings saved before accounts existed into this account.
+  const old = localStorage.getItem('data');
+  if (old && !localStorage.getItem(key())) { localStorage.setItem(key(), old); localStorage.removeItem('data'); }
+  $('auth').reset(); $('verify').reset();
+  show('Home'); render();
+}
+$('swap').onclick = () => { creating = !creating; say(''); setMode(); };
+$('auth').onsubmit = e => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase(), password = $('password').value, username = $('username').value.trim();
+  run(async () => {
+    if (creating) {
+      if (!username) throw new Error('Enter a username.');
+      const out = await api('signup', {email, password, data: {username}});
+      if (out.access_token) throw new Error('Turn on “Confirm email” in Supabase first.');
+      const who = out.user || out;
+      if (who.identities && !who.identities.length) throw new Error('That email already has an account. Log in instead.');
+    } else {
+      try { return signIn(await api('token?grant_type=password', {email, password})); }
+      catch (err) {
+        if (err.code !== 'email_not_confirmed') throw err;
+        await api('resend', {type: 'signup', email}).catch(() => {});
+      }
+    }
+    localStorage.setItem('pending', email);
+    $('password').value = '';
+    render();
+  });
+};
+$('verify').onsubmit = e => {
+  e.preventDefault();
+  run(async () => signIn(await api('verify', {type: 'email', email: localStorage.getItem('pending'), token: $('code').value.trim()})));
+};
+$('resend').onclick = () => run(async () => { await api('resend', {type: 'signup', email: localStorage.getItem('pending')}); say('A new code was sent.'); });
+$('leave').onclick = () => { localStorage.removeItem('pending'); say(''); render(); };
+
+$('rename').onclick = async () => {
+  const name = (prompt('New username', user.name) || '').trim().slice(0, 20);
+  if (!name || name === user.name) return;
+  try {
+    const save = () => api('user', {data: {username: name}}, user.token, 'PUT');
+    try { await save(); }
+    catch (e) {
+      if (e.status !== 401 && e.status !== 403) throw e;
+      const s = await api('token?grant_type=refresh_token', {refresh_token: user.refresh});
+      user.token = s.access_token; user.refresh = s.refresh_token;
+      await save();
+    }
+    user.name = name;
+    localStorage.setItem('user', JSON.stringify(user));
+    render();
+  } catch (e) { alert('Could not save the username. Log out, log in again and retry.'); }
+};
+$('contact').onclick = () => {
+  if (!OWNER_EMAIL) return alert('The contact email is not set up yet.');
+  location.href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('App message from ' + user.name);
+};
+$('wipe').onclick = () => {
+  if (!confirm('Delete all savings, budget and expense records on this device? Your account stays.')) return;
+  const currency = data.currency;
+  localStorage.removeItem(key());
+  if (currency) localStorage.setItem(key(), JSON.stringify({currency}));
+  render();
+  alert('Saved data deleted.');
+};
+const codes = Intl.supportedValuesOf ? Intl.supportedValuesOf('currency') : ['USD','EUR','GBP','JPY','CNY','PHP','INR','AUD','CAD','SGD','HKD','KRW','AED','SAR','CHF','IDR','MYR','THB','VND','BRL','MXN','ZAR','NGN','NZD'];
+const curName = window.Intl.DisplayNames ? new Intl.DisplayNames(['en'], {type: 'currency'}) : {of: c => c};
+$('currency').replaceChildren(...codes.map(c => new Option(c + ' – ' + curName.of(c), c)));
+function pickCurrency() {
+  if ($('curBox').open) return;
+  $('currency').value = data.currency || 'USD';
+  $('curBox').showModal();
+}
+// The first choice can't be skipped.
+$('curBox').oncancel = e => { if (!data.currency) e.preventDefault(); };
+$('curBox').onclose = () => { if (user && user.token && !data.currency) pickCurrency(); };
+$('curForm').onsubmit = e => {
+  e.preventDefault();
+  data.currency = $('currency').value;
+  $('curBox').close();
+  saveData();
+};
+$('curChange').onclick = pickCurrency;
+$('logout').onclick = () => { localStorage.removeItem('user'); user = null; render(); };
+setMode();
+
+const saveData = () => { localStorage.setItem(key(), JSON.stringify(data)); render(); };
+function setBudget() {
+  $('budgetAmount').value = data.salary || '';
+  $('budgetErr').textContent = '';
+  $('budgetBox').showModal();
+}
+$('budgetCancel').onclick = () => $('budgetBox').close();
+$('budgetForm').onsubmit = e => {
+  e.preventDefault();
+  const raw = $('budgetAmount').value.replace(/[^\d.\-]/g, '');
+  const n = Math.round(Number(raw) * 100) / 100;
+  if (!raw || !Number.isFinite(n) || n < 0) return $('budgetErr').textContent = 'Enter a valid amount.';
+  data.salary = n;
+  $('budgetBox').close();
+  saveData();
+};
+$('salary').onclick = $('exBudget').onclick = setBudget;
+$('expense').onclick = () => show('Expenses');
+$('exBack').onclick = () => show('Home');
+$('addExp').onclick = () => { $('expForm').reset(); $('expErr').textContent = ''; $('expBox').showModal(); };
+$('expCancel').onclick = () => $('expBox').close();
+$('expForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('expName').value.trim();
+  const n = Math.round(Number($('expAmount').value.replace(/,/g, '')) * 100) / 100;
+  if (!name || !Number.isFinite(n) || n <= 0) return $('expErr').textContent = 'Enter a name and an amount above 0.';
+  data.spent.unshift({name, a: n, t: Date.now()});
+  $('expBox').close();
+  saveData();
+};
+
+const ask = (title, value) => {
+  const input = prompt(title, value);
+  if (input === null) return null;
+  const n = Number(input.replace(/,/g, ''));
+  if (input.trim() && Number.isFinite(n) && n >= 0) return Math.round(n * 100) / 100;
+  alert('Enter a positive number.');
+  return null;
+};
+const sum = () => data.banks.reduce((s, b) => s + b.amount, 0);
+function commit(change, bank) {
+  if (change) data.history = [{a: change, t: Date.now(), b: bank}, ...data.history].slice(0, 1000);
+  data.total = sum();
+  localStorage.setItem(key(), JSON.stringify(data));
+  render();
+}
+let taking = false;
+function openBox(withdraw) {
+  if (withdraw && !data.banks.some(b => b.amount > 0)) return alert('No savings to withdraw yet.');
+  taking = withdraw;
+  $('money').reset();
+  $('err').textContent = '';
+  $('boxTitle').textContent = $('ok').textContent = withdraw ? 'Withdraw savings' : 'Add savings';
+  $('nameRow').hidden = withdraw;
+  $('pickRow').hidden = !withdraw;
+  $('pick').replaceChildren(...data.banks.map((b, i) => new Option(b.name + ' (' + peso(b.amount) + ')', i)).filter((o, i) => data.banks[i].amount > 0));
+  $('known').replaceChildren(...data.banks.map(b => new Option(b.name)));
+  $('box').showModal();
+}
+$('add').onclick = () => openBox(false);
+$('take').onclick = () => openBox(true);
+$('cancel').onclick = () => $('box').close();
+$('money').onsubmit = e => {
+  e.preventDefault();
+  const fail = text => { $('err').textContent = text; };
+  const raw = $('amount').value.replace(/,/g, '').trim();
+  const n = Math.round(Number(raw) * 100) / 100;
+  if (!raw || !Number.isFinite(n) || n <= 0) return fail('Enter an amount above 0.');
+  let bank;
+  if (taking) {
+    bank = data.banks[$('pick').value];
+    if (n > bank.amount) return fail('You only have ' + peso(bank.amount) + ' in ' + bank.name + '.');
+  } else {
+    const name = $('bankName').value.trim();
+    if (!name) return fail('Enter the bank name.');
+    bank = data.banks.find(b => b.name.toLowerCase() === name.toLowerCase());
+    if (!bank) data.banks.push(bank = {name, amount: 0});
+  }
+  const change = taking ? -n : n;
+  bank.amount = Math.round((bank.amount + change) * 100) / 100;
+  $('box').close();
+  commit(change, bank.name);
+};
+function editBank(i) {
+  const b = data.banks[i], n = ask('New ' + b.name + ' balance', b.amount);
+  if (n === null || n === b.amount) return;
+  const change = n - b.amount;
+  b.amount = n;
+  commit(change, b.name);
+}
+function removeBank(i) {
+  const b = data.banks[i];
+  if (!confirm('Remove ' + b.name + '?')) return;
+  data.banks.splice(i, 1);
+  commit(-b.amount, b.name);
+}
+$('back').onclick = () => show('Home');
+$('monthly').onclick = $('growth').onclick = $('pig').onclick = $('total').onclick = () => show('Savings');
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.textContent));
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+show('Home'); render();
+setTimeout(() => { ready = true; render(); }, 2500);
+</script></body></html>

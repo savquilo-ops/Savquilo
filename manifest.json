@@ -1,0 +1,15 @@
+{
+  "name": "Savquilo",
+  "short_name": "Savquilo",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#06297A",
+  "theme_color": "#06297A",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
