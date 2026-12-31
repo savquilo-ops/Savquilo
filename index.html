@@ -135,7 +135,6 @@ nav i,nav [aria-current] i{width:12cqw;height:12cqw;max-width:60px;max-height:60
 nav [aria-current] i::before{display:none}
 nav [aria-current]{color:#0B57E3}
 @media (max-width:599px){nav{left:0;right:0;bottom:0}}
-.skiptranslate iframe{display:none!important}body{top:0!important}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -175,9 +174,9 @@ nav [aria-current]{color:#0B57E3}
 <div style="left:65.98%;top:41.66%;width:28.54%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Expense</div>
 <div style="left:21.23%;top:56.87%;width:26.26%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Budget</div>
 <div style="left:67.47%;top:55.77%;width:27.40%;font-size:3.4cqw;font-weight:700;line-height:1.25;text-align:left">Weekly Available<br>Balance</div>
-<div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis"></div>
+<div id="hello" style="left:27%;top:5.2%;width:56%;color:#fff;font-size:5.4cqw;font-weight:700;overflow:hidden;text-overflow:ellipsis;text-align:left"></div>
 <section id="panel" hidden style="left:2.63%;top:15.39%;width:94.98%;height:69.03%"><h2>Profile</h2><p><b id="who" class="notranslate"></b><br><span id="mail" class="notranslate"></span></p>
-<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Language and text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button id="logout">Log out</button></section>
+<button class="main" id="rename">Edit username</button><button class="main" id="curChange">Change currency</button><button class="main" id="prefs">Text size</button><button class="main" id="contact">Contact us</button><button class="main" id="wipe" style="background:#E8333B">Delete saved data</button><p style="font-size:13px">To delete your account, please contact the owner through Contact us or savquilo@gmail.com.</p><button id="logout">Log out</button></section>
 <div id="sv" hidden>
 <img src="savings-v2.png" alt="Savings">
 <button id="back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
@@ -241,12 +240,9 @@ nav [aria-current]{color:#0B57E3}
 <label>More details<textarea id="details" maxlength="1000" rows="5"></textarea></label><button class="main">Submit concern</button></form>
 <div id="msgs" class="notranslate"></div>
 <form id="chatForm"><input id="chatText" maxlength="1000" placeholder="Type your message" autocomplete="off"><button class="main">Send</button></form></div>
-<dialog id="prefBox"><div class="stack"><b>Language and text size</b>
-<label>Language<select id="lang" class="notranslate"></select></label>
+<dialog id="prefBox"><div class="stack"><b>Text size</b>
 <label>Text size<select id="size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
-<p style="font-size:12px">Translation is done by Google, which receives the text on the page. Some words inside pictures stay in English.</p>
 <button class="main" id="prefOk">Done</button></div></dialog>
-<div id="gt" hidden></div>
 <dialog id="expBox"><form id="expForm" class="stack">
 <h3>Add expense</h3>
 <label>What was it for?<input id="expName" maxlength="30" autocomplete="off" required></label>
@@ -822,27 +818,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 show('Home'); render();
 setTimeout(() => { ready = true; render(); }, 2500);
 
-// Language and text size, remembered on this device.
-const langs = {en: 'English', fil: 'Filipino', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português', it: 'Italiano', ar: 'العربية', hi: 'हिन्दी', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', th: 'ไทย', vi: 'Tiếng Việt', ja: '日本語', ko: '한국어', 'zh-CN': '中文 (简体)', 'zh-TW': '中文 (繁體)', ru: 'Русский', tr: 'Türkçe'};
-const lang = localStorage.getItem('lang') || 'en';
+// Text size, remembered on this device.
 const setSize = v => { document.documentElement.dataset.size = v; localStorage.setItem('size', v); };
 setSize(localStorage.getItem('size') || 'medium');
 $('size').value = document.documentElement.dataset.size;
 $('size').onchange = () => setSize($('size').value);
-$('lang').replaceChildren(...Object.entries(langs).map(([code, name]) => new Option(name, code)));
-$('lang').value = lang;
-$('lang').onchange = () => {
-  const v = $('lang').value, end = v === 'en' ? ';expires=Thu, 01 Jan 1970 00:00:00 GMT' : '';
-  localStorage.setItem('lang', v);
-  for (const domain of ['', ';domain=' + location.hostname, ';domain=.' + location.hostname])
-    document.cookie = 'googtrans=/en/' + v + ';path=/' + domain + end;
-  location.reload();
-};
 $('prefs').onclick = () => $('prefBox').showModal();
 $('prefOk').onclick = () => $('prefBox').close();
-if (lang !== 'en') {
-  document.cookie = 'googtrans=/en/' + lang + ';path=/';
-  window.startTranslate = () => new google.translate.TranslateElement({pageLanguage: 'en', autoDisplay: false}, 'gt');
-  document.head.append(Object.assign(document.createElement('script'), {src: 'https://translate.google.com/translate_a/element.js?cb=startTranslate'}));
-}
 </script></body></html>
