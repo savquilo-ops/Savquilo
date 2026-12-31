@@ -78,7 +78,8 @@ dialog::backdrop{background:#06297a99}
 #dt .card{background:#EDF3FF;border:1px solid #fff;border-radius:6cqw;box-shadow:0 1cqw 3cqw #5b93ff66;color:#0B3FB8;font-size:4.3cqw;font-weight:700;display:flex;flex-direction:column;justify-content:center;align-items:center}
 #dt section.card{justify-content:flex-start;align-items:stretch;padding:3cqw 4cqw}
 #addDebt,.pay{background:#0B57E3;color:#fff;border-radius:3cqw;padding:2cqw 3cqw;font-size:3.5cqw}
-#dtList{overflow-y:auto;flex:1}#debtErr{color:#E8333B}
+#dtList,#dtPaid{overflow-y:auto;flex:1}#debtErr{color:#E8333B}
+#money label[hidden]{display:none}
 </style></head><body>
 <div id="splash"><img src="splash.png" alt="Plan, save, achieve"></div>
 
@@ -147,9 +148,12 @@ dialog::backdrop{background:#06297a99}
 <button id="dtBack" aria-label="Back" style="left:5.45%;top:1.63%;width:10.36%;height:5.36%;border-radius:50%"></button>
 <h1 style="left:25%;top:1.9%;width:50%">Debts</h1>
 <div class="card" id="dtTotal" style="left:3.2%;top:11%;width:94.5%;height:11.4%">Total Debt Left<b></b></div>
-<section class="card" style="left:3.2%;top:24.2%;width:94.5%;height:60.2%">
+<section class="card" style="left:3.2%;top:24.2%;width:94.5%;height:30%">
 <header>My Debts<button id="addDebt">+ Add debt</button></header>
 <div id="dtList"></div></section>
+<section class="card" style="left:3.2%;top:55.8%;width:94.5%;height:28.6%">
+<header>Debt Payment History</header>
+<div id="dtPaid"></div></section>
 </div>
 <nav>
 <button><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg></i><span>Home</span></button>
@@ -161,9 +165,8 @@ dialog::backdrop{background:#06297a99}
 
 <dialog id="box"><form id="money">
 <h3 id="boxTitle"></h3>
-<label id="nameRow">Bank name<input id="bankName" maxlength="24" list="known" autocomplete="off"></label>
-<datalist id="known"></datalist>
-<label id="pickRow">Bank<select id="pick"></select></label>
+<label id="pickRow">Savings account<select id="pick"></select></label>
+<label id="nameRow">New account name<input id="bankName" maxlength="24" autocomplete="off"></label>
 <label>Amount<input id="amount" inputmode="decimal" autocomplete="off"></label>
 <p id="err" role="alert"></p>
 <button class="main" id="ok"></button>
@@ -472,6 +475,17 @@ function renderDebts() {
     return row;
   }));
   if (!data.debts.length) $('dtList').innerHTML = '<p class="empty">No debts yet. Tap “+ Add debt” to start.</p>';
+  const paid = data.spent.filter(x => x.debt);
+  $('dtPaid').replaceChildren(...paid.map(x => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span><b></b><small></small></span><em></em>';
+    row.querySelector('b').textContent = x.name.replace('Debt payment: ', '');
+    row.querySelector('small').textContent = new Date(x.t).toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+    row.querySelector('em').textContent = peso(x.a);
+    return row;
+  }));
+  if (!paid.length) $('dtPaid').innerHTML = '<p class="empty">No debt payments yet.</p>';
 }
 $('addDebt').onclick = () => { $('debtForm').reset(); $('debtErr').textContent = ''; $('debtBox').showModal(); };
 $('debtCancel').onclick = () => $('debtBox').close();
@@ -532,10 +546,11 @@ function openBox(withdraw) {
   $('money').reset();
   $('err').textContent = '';
   $('boxTitle').textContent = $('ok').textContent = withdraw ? 'Withdraw savings' : 'Add savings';
-  $('nameRow').hidden = withdraw;
-  $('pickRow').hidden = !withdraw;
-  $('pick').replaceChildren(...data.banks.map((b, i) => new Option(b.name + ' (' + peso(b.amount) + ')', i)).filter((o, i) => data.banks[i].amount > 0));
-  $('known').replaceChildren(...data.banks.map(b => new Option(b.name)));
+  const options = data.banks.map((b, i) => new Option(b.name + ' (' + peso(b.amount) + ')', i)).filter((o, i) => !withdraw || data.banks[i].amount > 0);
+  if (!withdraw) options.push(new Option('+ Add new savings account', 'new'));
+  $('pick').replaceChildren(...options);
+  $('pick').onchange = () => { $('nameRow').hidden = withdraw || $('pick').value !== 'new'; };
+  $('pick').onchange();
   $('box').showModal();
 }
 $('add').onclick = () => openBox(false);
@@ -551,9 +566,11 @@ $('money').onsubmit = e => {
   if (taking) {
     bank = data.banks[$('pick').value];
     if (n > bank.amount) return fail('You only have ' + peso(bank.amount) + ' in ' + bank.name + '.');
+  } else if ($('pick').value !== 'new') {
+    bank = data.banks[$('pick').value];
   } else {
     const name = $('bankName').value.trim();
-    if (!name) return fail('Enter the bank name.');
+    if (!name) return fail('Enter the account name.');
     bank = data.banks.find(b => b.name.toLowerCase() === name.toLowerCase());
     if (!bank) data.banks.push(bank = {name, amount: 0});
   }
